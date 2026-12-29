@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>for you</title>
+<style>
+* { margin: 0; padding: 0; }
+body { background: #030305; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+#env { position: fixed; left: 50%; bottom: 5%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fbe8d8; font: italic 16px Georgia, serif; filter: drop-shadow(0 0 10px rgba(255, 220, 200, .5)); background: none; border: 0; cursor: pointer; animation: bounce 1.2s ease-in-out infinite; }
+#letter { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: rgba(0,0,0,.65); padding: 24px; }
+#letter.open { display: flex; }
+.paper { background: #fff8f0; color: #6b1f33; border-radius: 14px; padding: 30px 24px; max-width: 320px; text-align: center; font: 20px/1.5 Georgia, serif; animation: rise .5s; }
+.paper p { margin-bottom: 16px; white-space: pre-line; }
+#close { font: 18px Georgia, serif; background: #6b1f33; color: #fff; border: 0; border-radius: 30px; padding: 8px 26px; }
+@keyframes bounce { 50% { margin-bottom: 10px; } }
+@keyframes rise { from { opacity: 0; transform: translateY(40px) scale(.8); } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="env" aria-label="Open letter"><svg viewBox="0 0 120 80" width="110">
+  <rect x="3" y="3" width="114" height="74" rx="6" fill="#f7e6d8" stroke="#d9b49a" stroke-width="1.5"/>
+  <path d="M4 76L48 40M116 76L72 40" stroke="#d9b49a" stroke-width="1.5" fill="none"/>
+  <path d="M4 5L60 48L116 5Z" fill="#fff4ea" stroke="#d9b49a" stroke-width="1.5"/>
+  <circle cx="60" cy="45" r="13" fill="#9e2142" stroke="#c84d6b" stroke-width="2"/>
+  <path d="M60 52C49 45 52 37 57 39C59 40 60 42 60 42C60 42 61 40 63 39C68 37 71 45 60 52Z" fill="#f7c9d2"/>
+</svg><span>open me</span></button>
+<div id="letter">
+  <div class="paper">
+    <p>Flower for you, EL 🌹
+
+Wala akong totoong bouquet, kaya ito muna. Sana mapangiti ka kahit konti today.
+
+P.S. Pag ngumiti ka, may utang ka nang kwento sa akin.</p>
+    <button id="close">Close</button>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let w, h, scale;
+
+function resize() {
+  const ratio = devicePixelRatio || 1;
+  w = innerWidth;
+  h = innerHeight;
+  canvas.width = w * ratio;
+  canvas.height = h * ratio;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  scale = Math.min(w / 360, h / 600);
+}
+addEventListener('resize', resize);
+resize();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const flowers = Array.from({ length: 48 }, (_, i) => {
+  const dist = Math.sqrt(i) * 15.5;
+  const angle = i * 2.39996;
+  return {
+    x: Math.cos(angle) * dist,
+    y: -85 + Math.sin(angle) * dist,
+    r: 19,
+    spin: i * 1.3,
+    color: ['#d92d55', '#e8577a', '#f08aa0', '#f7b6c2'][i % 4]
+  };
+}).reverse();
+
+const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: rand(.4, 1.6), p: rand(0, 6) }));
+
+const butterflies = Array.from({ length: 6 }, (_, i) => ({
+  x: i % 2 ? rand(80, 160) : rand(-160, -80),
+  y: -230 + i * 65,
+  size: rand(.6, 1.1),
+  p: rand(0, 6)
+}));
+
+function oval(x, y, rx, ry, turn) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+}
+
+function stems() {
+  ctx.lineWidth = 2;
+  for (let i = -14; i <= 14; i++) {
+    ctx.strokeStyle = i % 2 ? '#5f7f48' : '#86a062';
+    ctx.beginPath();
+    ctx.moveTo(i * 7, -70);
+    ctx.quadraticCurveTo(0, 40, i * -3, 160);
+    ctx.stroke();
+  }
+}
+
+function bloom(f, time) {
+  ctx.save();
+  ctx.translate(f.x + Math.sin(time / 900) * 2, f.y);
+  ctx.rotate(f.spin);
+  ctx.fillStyle = f.color;
+  ctx.strokeStyle = 'rgba(130, 20, 45, .7)';
+  ctx.lineWidth = 1;
+  for (let k = 0; k < 5; k++) {
+    const a = k * Math.PI * .4;
+    oval(Math.cos(a) * f.r * .5, Math.sin(a) * f.r * .5, f.r * .68, f.r * .58, a);
+    ctx.fill();
+    ctx.stroke();
+  }
+  oval(0, 0, f.r * .78, f.r * .78, 0);
+  ctx.fill();
+  ctx.stroke();
+  for (let k = 0; k < 7; k++) {
+    const radius = f.r * (.68 - k * .085);
+    const start = k * 2.3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(start) * k * .25, Math.sin(start) * k * .25, radius, start, start + Math.PI * 1.35);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function bow() {
+  ctx.fillStyle = 'rgba(255, 240, 225, .75)';
+  ctx.strokeStyle = '#fff7ee';
+  ctx.lineWidth = 1;
+  [-1, 1].forEach(s => {
+    ctx.beginPath();
+    ctx.moveTo(0, 40);
+    ctx.bezierCurveTo(s * 40, 0, s * 90, 15, s * 75, 45);
+    ctx.bezierCurveTo(s * 70, 70, s * 30, 60, 0, 40);
+    ctx.moveTo(0, 40);
+    ctx.quadraticCurveTo(s * 15, 75, s * 45, 105);
+    ctx.lineTo(s * 25, 108);
+    ctx.quadraticCurveTo(s * 5, 75, 0, 40);
+    ctx.fill();
+    ctx.stroke();
+  });
+  oval(0, 40, 9, 11, 0);
+  ctx.fill();
+}
+
+function butterfly(b, time) {
+  ctx.save();
+  ctx.translate(b.x + Math.sin(time / 1200 + b.p) * 25, b.y + Math.cos(time / 800 + b.p) * 20);
+  ctx.rotate(Math.sin(time / 1000 + b.p) * .3);
+  ctx.scale(b.size * (.35 + Math.abs(Math.sin(time / 160 + b.p)) * .65), b.size);
+  ctx.shadowColor = '#ffe9c4';
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = 'rgba(255, 236, 205, .35)';
+  ctx.strokeStyle = 'rgba(255, 245, 225, .9)';
+  ctx.lineWidth = 1;
+  [-1, 1].forEach(s => {
+    [[s * 22, -10, 24, 13, s * -.5], [s * 15, 13, 15, 10, s * .6]].forEach(v => {
+      oval(...v);
+      ctx.fill();
+      ctx.stroke();
+    });
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(s * 38, k * 9 - 5);
+      ctx.stroke();
+    }
+  });
+  ctx.fillStyle = '#fff1d6';
+  oval(0, 0, 2.5, 16, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw(time) {
+  ctx.clearRect(0, 0, w, h);
+  stars.forEach(s => {
+    ctx.fillStyle = `rgba(255, 240, 215, ${.3 + Math.abs(Math.sin(time / 700 + s.p)) * .6})`;
+    oval(s.x * w, (s.y * h + time * .008 * s.r) % h, s.r, s.r, 0);
+    ctx.fill();
+  });
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(scale, scale);
+  stems();
+  for (let k = 0; k < 36; k++) {
+    const a = k * Math.PI / 18;
+    const reach = 116 + (k % 3) * 8;
+    const x = Math.cos(a) * reach;
+    const y = -85 + Math.sin(a) * reach;
+    ctx.strokeStyle = 'rgba(255, 240, 225, .4)';
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 90, -85 + Math.sin(a) * 90);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.fillStyle = '#fff6ee';
+    [[0, 0], [7, -5], [-6, -6], [5, 7]].forEach(d => {
+      oval(x + d[0], y + d[1], 3.2, 3.2, 0);
+      ctx.fill();
+    });
+  }
+  ctx.fillStyle = '#b92c50';
+  oval(0, -85, 108, 108, 0);
+  ctx.fill();
+  flowers.forEach(f => bloom(f, time));
+  bow();
+  butterflies.forEach(b => butterfly(b, time));
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+const letter = document.getElementById('letter');
+document.getElementById('env').onclick = () => letter.classList.add('open');
+document.getElementById('close').onclick = () => letter.classList.remove('open');
+</script>
+</body>
+</html>
